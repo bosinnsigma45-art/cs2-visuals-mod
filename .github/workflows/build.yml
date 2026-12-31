@@ -119,7 +119,7 @@ jobs:
                   }
 
                   private void drawItem(GuiGraphics ctx, int x, int y, int w, String label, boolean state, int mx, int my) {
-boolean hover = mx >= x && mx <= x + w && my >= y && my <= y + 22;
+          boolean hover = mx >= x && mx <= x + w && my >= y && my <= y + 22;
                       ctx.fill(x, y, x + w, y + 22, hover ? 0xFFE6EEF8 : 0xFFF6F8FA);
                       ctx.drawString(this.font, label, x + 8, y + 7, 0xFF24292F, false);
                       String status = state ? "ON" : "OFF";
