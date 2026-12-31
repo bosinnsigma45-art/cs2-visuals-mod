@@ -1,5 +1,6 @@
 name: Build CS2 Visuals Mod 1.21.11
 on: [push, workflow_dispatch]
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -8,14 +9,22 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
+
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
       - name: Build Mod
         run: |
           curl -s -X POST "https://fabricmc.net" -H "Content-Type: application/json" -d '{"package_name":"com.example.visuals","modid":"customvisuals","mod_name":"CS2 Visuals","minecraft_version":"1.21.11","mojmap":true,"fabric_api":true,"split_sources":false}' -o template.zip
           unzip -q template.zip -d mod && cd mod/* && mv * ../ && cd ..
+
           rm -rf src/main/java/* src/main/resources/*
           mkdir -p src/main/java/com/example/visuals/mixin src/main/resources
+
           printf '{"schemaVersion":1,"id":"customvisuals","version":"1.0.0","name":"CS2 Visuals","environment":"client","entrypoints":{"client":["com.example.visuals.CustomVisualsClient"]},"mixins":["customvisuals.mixins.json"],"depends":{"fabricloader":">=0.18.1","minecraft":"1.21.11","java":">=21","fabric-api":"*"}}' > src/main/resources/fabric.mod.json
+
           printf '{"required":true,"minVersion":"0.8","package":"com.example.visuals.mixin","compatibilityLevel":"JAVA_21","client":["HeldItemRendererMixin"],"injectors":{"defaultRequire":1}}' > src/main/resources/customvisuals.mixins.json
+
           python3 -c '
           client_code = """package com.example.visuals;
           import com.mojang.blaze3d.platform.InputConstants;
@@ -49,159 +58,4 @@ jobs:
                   switchKnifeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.customvisuals.switch_knife", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "category.customvisuals"));
                   menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.customvisuals.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.customvisuals"));
 
-                  ClientTickEvents.END_CLIENT_TICK.register(c -> {
-                      if (c.player == null || c.level == null) return;
-                      while (menuKey.consumeClick()) {
-                          c.setScreen(new WhiteVisualsScreen());
-                      }
-                      while (inspectKey.consumeClick()) 
-          inspectTicks = 32;
-                      }
-                      while (switchKnifeKey.consumeClick()) {
-                          currentKnifeIndex = (currentKnifeIndex + 1) % 3;
-                          c.player.displayClientMessage(Component.literal("§f[CS2] §7Knife: §b" + KNIFE_NAMES[currentKnifeIndex]), true);
-                      }
-                      if (inspectTicks > 0) inspectTicks--;
-                      if (fullbright) {
-                          c.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 220, 0, false, false, false));
-                      } else {
-                          c.player.removeEffect(MobEffects.NIGHT_VISION);
-                      }
-                      if (particles && c.player.getDeltaMovement().horizontalDistanceSqr() > 0.002) {
-                          c.level.addParticle(ParticleTypes.END_ROD, c.player.getX(), c.player.getY() + 0.15, c.player.getZ(), 0, 0.01, 0);
-                      }
-                  });
-
-                  HudRenderCallback.EVENT.register((GuiGraphics ctx, float d) -> {
-                      if (!showHud) return;
-                      Minecraft c = Minecraft.getInstance();
-                      if (c.player == null) return;
-                      String txt = "CS2 Visuals | " + KNIFE_NAMES[currentKnifeIndex] + " | FPS: " + c.getFps();
-                      int w = c.font.width(txt) + 12;
-                      ctx.fill(6, 6, 6 + w, 22, 0xE6FFFFFF);
-                      ctx.fill(6, 6, 8, 22, 0xFF2B7FFF);
-                      ctx.drawString(c.font, txt, 12, 10, 0xFF1A1A1A, false);
-                  });
-              }
-
-              public static boolean isInspecting() { return inspectTicks > 0; }
-              public static float getInspectProgress(float d) { return 1.0F - ((inspectTicks - d) / 32.0F); }
-
-              public static class WhiteVisualsScreen extends Screen {
-                  protected WhiteVisualsScreen() {
-                      super(Component.literal("CS2 White Visuals"));
-                  }
-
-                  @Override
-                  public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
-                      ctx.fill(0, 0, this.width, this.height, 0x55000000);
-                      int boxW = 240;
-                      int boxH = 195;
-                      int x = (this.width - boxW) / 2;
-                      int y = (this.height - boxH) / 2;
-
-                      // Тень и белая подложка меню
-                      ctx.fill(x + 3, y + 3, x + boxW + 3, y + boxH + 3, 0x40000000);
-                      ctx.fill(x, y, x + boxW, y + boxH, 0xF5FFFFFF);
-                      // Верхняя светлая шапка
-                      ctx.fill(x, y, x + boxW, y + 28, 0xFFF0F4F8);
-                      ctx.fill(x, y + 28, x + boxW, y + 29, 0xFFD0D7DE);
-                      ctx.drawString(this.font, "CS2 VISUALS  |  1.21.11", x + 12, y + 10, 0xFF1F2328, false);
-
-                      drawItem(ctx, x + 12, y + 38, boxW - 24, "Knife Model: " + KNIFE_NAMES[currentKnifeIndex], true, mouseX, mouseY);
-                      drawItem(ctx, x + 12, y + 66, boxW - 24, "Swing Animation", swingAnim, mouseX, mouseY);
-                      drawItem(ctx, x + 12, y + 94, boxW - 24, "Fullbright (Gamma)", fullbright, mouseX, mouseY);
-                      drawItem(ctx, x + 12, y + 122, boxW - 24, "Particle Trail", particles, mouseX, mouseY);
-                      drawItem(ctx, x + 12, y + 150, boxW - 24, "White Watermark HUD", showHud, mouseX, mouseY);
-
-                      ctx.drawCenteredString(this.font, "F - Inspect  |  G - Switch Knife  |  ESC - Close", this.width / 2, y + boxH + 8, 0xFFFFFFFF);
-                      super.render(ctx, mouseX, mouseY, delta);
-                  }
-
-                  private void drawItem(GuiGraphics ctx, int x, int y, int w, String label, boolean state, int mx, int my) {
-          boolean hover = mx >= x && mx <= x + w && my >= y && my <= y + 22;
-                      ctx.fill(x, y, x + w, y + 22, hover ? 0xFFE6EEF8 : 0xFFF6F8FA);
-                      ctx.drawString(this.font, label, x + 8, y + 7, 0xFF24292F, false);
-                      String status = state ? "ON" : "OFF";
-                      int color = state ? 0xFF1A7F37 : 0xFFCF222E;
-                      ctx.drawString(this.font, status, x + w - this.font.width(status) - 8, y + 7, color, false);
-                  }
-
-                  @Override
-                  public boolean mouseClicked(double mx, double my, int button) {
-                      if (button == 0) {
-                          int boxW = 240;
-                          int boxH = 195;
-                          int x = (this.width - boxW) / 2 + 12;
-                          int y = (this.height - boxH) / 2;
-                          int w = boxW - 24;
-                          if (mx >= x && mx <= x + w) {
-                              if (my >= y + 38 && my <= y + 60) { currentKnifeIndex = (currentKnifeIndex + 1) % 3; return true; }
-                              if (my >= y + 66 && my <= y + 88) { swingAnim = !swingAnim; return true; }
-                              if (my >= y + 94 && my <= y + 116) { fullbright = !fullbright; return true; }
-                              if (my >= y + 122 && my <= y + 144) { particles = !particles; return true; }
-                              if (my >= y + 150 && my <= y + 172) { showHud = !showHud; return true; }
-                          }
-                      }
-                      return super.mouseClicked(mx, my, button);
-                  }
-
-                  @Override
-                  public boolean isPauseScreen() {
-                      return false;
-                  }
-              }
-          }"""
-
-          mixin_code = """package com.example.visuals.mixin;
-          import com.example.visuals.CustomVisualsClient;
-          import com.mojang.blaze3d.vertex.PoseStack;
-          import com.mojang.math.Axis;
-          import net.minecraft.client.player.AbstractClientPlayer;
-          import net.minecraft.client.renderer.ItemInHandRenderer;
-          import net.minecraft.client.renderer.MultiBufferSource;
-          import net.minecraft.world.InteractionHand;
-          import net.minecraft.world.item.ItemStack;
-          import net.minecraft.world.item.SwordItem;
-          import org.spongepowered.asm.mixin.Mixin;
-          import org.spongepowered.asm.mixin.injection.At;
-          import org.spongepowered.asm.mixin.injection.Inject;
-          import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-          @Mixin(ItemInHandRenderer.class)
-          public class HeldItemRendererMixin {
-          @Inject(method = "renderArmWithItem", at = @At("HEAD"))
-          private void onRender(AbstractClientPlayer p, float td, float pt, InteractionHand h, float sp, ItemStack st, float ep, PoseStack ps, MultiBufferSource b, int cl, CallbackInfo ci) {
-          if (h != InteractionHand.MAIN_HAND || st.isEmpty()) return;
-          ps.translate(0.06F, -0.03F, -0.12F);
-          ps.scale(0.85F, 0.85F, 0.85F);
-          if (CustomVisualsClient.swingAnim && sp > 0.0F) {
-          float s = (float) Math.sin(sp * Math.PI);
-          ps.mulPose(Axis.YP.rotationDegrees(s * 38.0F));
-          ps.mulPose(Axis.XP.rotationDegrees(-s * 48.0F));
-          ps.mulPose(Axis.ZP.rotationDegrees(s * 22.0F));
-          }
-          if (CustomVisualsClient.isInspecting() && st.getItem() instanceof SwordItem) {
-          float pr = CustomVisualsClient.getInspectProgress(td);
-          int k = CustomVisualsClient.currentKnifeIndex;
-          if (k == 0) {
-          ps.translate(-0.15F * Math.sin(pr * Math.PI), 0.1F * Math.sin(pr * Math.PI), 0.0F);
-          ps.mulPose(Axis.ZP.rotationDegrees(pr * 720.0F));
-          } else if (k == 1) {
-          ps.translate(0.0F, 0.18F * Math.sin(pr * Math.PI), -0.05F);
-          ps.mulPose(Axis.XP.rotationDegrees(pr * 360.0F));
-          ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(pr * Math.PI) * 60.0F));
-          } else {
-          ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(pr * Math.PI) * 75.0F));
-          ps.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(pr * Math.PI) * -35.0F));
-          }
-          }
-          }
-          }"""
-          open("src/main/java/com/example/visuals/CustomVisualsClient.java", "w").write(client_code)
-          open("src/main/java/com/example/visuals/mixin/HeldItemRendererMixin.java", "w").write(mixin_code)
-          '
-          chmod +x gradlew && ./gradlew build
-          - uses: actions/upload-artifact@v4
-          with:
-          name: CS2-Visuals-Mod-1.21.11
-          path: mod/build/libs/*-1.0.0.jar
+                  ClientTickEvents.END_CLIENT_TICK.register(
