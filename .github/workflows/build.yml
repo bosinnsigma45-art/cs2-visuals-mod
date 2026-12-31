@@ -54,8 +54,8 @@ jobs:
                       while (menuKey.consumeClick()) {
                           c.setScreen(new WhiteVisualsScreen());
                       }
-                      while (inspectKey.consumeClick()) {
-inspectTicks = 32;
+                      while (inspectKey.consumeClick()) 
+          inspectTicks = 32;
                       }
                       while (switchKnifeKey.consumeClick()) {
                           currentKnifeIndex = (currentKnifeIndex + 1) % 3;
