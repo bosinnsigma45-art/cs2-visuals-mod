@@ -159,49 +159,49 @@ jobs:
           import com.mojang.math.Axis;
           import net.minecraft.client.player.AbstractClientPlayer;
           import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-@Mixin(ItemInHandRenderer.class)
-public class HeldItemRendererMixin {
-@Inject(method = "renderArmWithItem", at = @At("HEAD"))
-private void onRender(AbstractClientPlayer p, float td, float pt, InteractionHand h, float sp, ItemStack st, float ep, PoseStack ps, MultiBufferSource b, int cl, CallbackInfo ci) {
-if (h != InteractionHand.MAIN_HAND || st.isEmpty()) return;
-ps.translate(0.06F, -0.03F, -0.12F);
-ps.scale(0.85F, 0.85F, 0.85F);
-if (CustomVisualsClient.swingAnim && sp > 0.0F) {
-float s = (float) Math.sin(sp * Math.PI);
-ps.mulPose(Axis.YP.rotationDegrees(s * 38.0F));
-ps.mulPose(Axis.XP.rotationDegrees(-s * 48.0F));
-ps.mulPose(Axis.ZP.rotationDegrees(s * 22.0F));
-}
-if (CustomVisualsClient.isInspecting() && st.getItem() instanceof SwordItem) {
-float pr = CustomVisualsClient.getInspectProgress(td);
-int k = CustomVisualsClient.currentKnifeIndex;
-if (k == 0) {
-ps.translate(-0.15F * Math.sin(pr * Math.PI), 0.1F * Math.sin(pr * Math.PI), 0.0F);
-ps.mulPose(Axis.ZP.rotationDegrees(pr * 720.0F));
-} else if (k == 1) {
-ps.translate(0.0F, 0.18F * Math.sin(pr * Math.PI), -0.05F);
-ps.mulPose(Axis.XP.rotationDegrees(pr * 360.0F));
-ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(pr * Math.PI) * 60.0F));
-} else {
-ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(pr * Math.PI) * 75.0F));
-ps.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(pr * Math.PI) * -35.0F));
-}
-}
-}
-}"""
-open("src/main/java/com/example/visuals/CustomVisualsClient.java", "w").write(client_code)
-open("src/main/java/com/example/visuals/mixin/HeldItemRendererMixin.java", "w").write(mixin_code)
-'
-chmod +x gradlew && ./gradlew build
-- uses: actions/upload-artifact@v4
-with:
-name: CS2-Visuals-Mod-1.21.11
-path: mod/build/libs/*-1.0.0.jar
+          import net.minecraft.client.renderer.MultiBufferSource;
+          import net.minecraft.world.InteractionHand;
+          import net.minecraft.world.item.ItemStack;
+          import net.minecraft.world.item.SwordItem;
+          import org.spongepowered.asm.mixin.Mixin;
+          import org.spongepowered.asm.mixin.injection.At;
+          import org.spongepowered.asm.mixin.injection.Inject;
+          import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+          @Mixin(ItemInHandRenderer.class)
+          public class HeldItemRendererMixin {
+          @Inject(method = "renderArmWithItem", at = @At("HEAD"))
+          private void onRender(AbstractClientPlayer p, float td, float pt, InteractionHand h, float sp, ItemStack st, float ep, PoseStack ps, MultiBufferSource b, int cl, CallbackInfo ci) {
+          if (h != InteractionHand.MAIN_HAND || st.isEmpty()) return;
+          ps.translate(0.06F, -0.03F, -0.12F);
+          ps.scale(0.85F, 0.85F, 0.85F);
+          if (CustomVisualsClient.swingAnim && sp > 0.0F) {
+          float s = (float) Math.sin(sp * Math.PI);
+          ps.mulPose(Axis.YP.rotationDegrees(s * 38.0F));
+          ps.mulPose(Axis.XP.rotationDegrees(-s * 48.0F));
+          ps.mulPose(Axis.ZP.rotationDegrees(s * 22.0F));
+          }
+          if (CustomVisualsClient.isInspecting() && st.getItem() instanceof SwordItem) {
+          float pr = CustomVisualsClient.getInspectProgress(td);
+          int k = CustomVisualsClient.currentKnifeIndex;
+          if (k == 0) {
+          ps.translate(-0.15F * Math.sin(pr * Math.PI), 0.1F * Math.sin(pr * Math.PI), 0.0F);
+          ps.mulPose(Axis.ZP.rotationDegrees(pr * 720.0F));
+          } else if (k == 1) {
+          ps.translate(0.0F, 0.18F * Math.sin(pr * Math.PI), -0.05F);
+          ps.mulPose(Axis.XP.rotationDegrees(pr * 360.0F));
+          ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(pr * Math.PI) * 60.0F));
+          } else {
+          ps.mulPose(Axis.YP.rotationDegrees((float) Math.sin(pr * Math.PI) * 75.0F));
+          ps.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(pr * Math.PI) * -35.0F));
+          }
+          }
+          }
+          }"""
+          open("src/main/java/com/example/visuals/CustomVisualsClient.java", "w").write(client_code)
+          open("src/main/java/com/example/visuals/mixin/HeldItemRendererMixin.java", "w").write(mixin_code)
+          '
+          chmod +x gradlew && ./gradlew build
+          - uses: actions/upload-artifact@v4
+          with:
+          name: CS2-Visuals-Mod-1.21.11
+          path: mod/build/libs/*-1.0.0.jar
