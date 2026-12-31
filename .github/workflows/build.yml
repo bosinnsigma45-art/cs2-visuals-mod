@@ -1,0 +1,128 @@
+name: Build CS2 Visuals Mod 1.21.11
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Download Fabric Template 1.21.11
+        run: |
+          curl -s -X POST "https://fabricmc.net" \
+            -H "Content-Type: application/json" \
+            -d '{"package_name":"com.example.visuals","modid":"customvisuals","mod_name":"CS2 Visuals","minecraft_version":"1.21.11","mojmap":true,"fabric_api":true,"split_sources":false}' \
+            -o template.zip
+          unzip -q template.zip -d mod_project
+          cd mod_project/* && mv * ../ && mv .* ../ 2>/dev/null || true
+
+      - name: Inject Mod Code
+        working-directory: mod_project
+        run: |
+          rm -rf src/main/java/* src/main/resources/*
+          mkdir -p src/main/java/com/example/visuals/mixin
+          mkdir -p src/main/resources
+
+          cat << 'EOF' > src/main/resources/fabric.mod.json
+          {
+            "schemaVersion": 1,
+            "id": "customvisuals",
+            "version": "1.0.0",
+            "name": "CS2 Visuals",
+            "environment": "client",
+            "entrypoints": {
+              "client": [
+                "com.example.visuals.CustomVisualsClient"
+              ]
+            },
+            "mixins": [
+              "customvisuals.mixins.json"
+            ],
+            "depends": {
+              "fabricloader": ">=0.18.1",
+              "minecraft": "1.21.11",
+              "java": ">=21",
+              "fabric-api": "*"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > src/main/resources/customvisuals.mixins.json
+          {
+            "required": true,
+            "minVersion": "0.8",
+            "package": "com.example.visuals.mixin",
+            "compatibilityLevel": "JAVA_21",
+            "client": [
+              "HeldItemRendererMixin"
+            ],
+            "injectors": {
+              "defaultRequire": 1
+            }
+          }
+          EOF
+
+          cat << 'EOF' > src/main/java/com/example/visuals/CustomVisualsClient.java
+          package com.example.visuals;
+
+          import com.mojang.blaze3d.platform.InputConstants;
+          import net.fabricmc.api.ClientModInitializer;
+          import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+          import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+          import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+          import net.minecraft.client.KeyMapping;
+          import net.minecraft.client.Minecraft;
+          import net.minecraft.client.gui.GuiGraphics;
+          import net.minecraft.core.particles.ParticleTypes;
+          import net.minecraft.network.chat.Component;
+          import net.minecraft.world.effect.MobEffectInstance;
+          import net.minecraft.world.effect.MobEffects;
+          import org.lwjgl.glfw.GLFW;
+
+          public class CustomVisualsClient implements ClientModInitializer {
+
+              private static KeyMapping inspectKey;
+              private static KeyMapping switchKnifeKey;
+              private static KeyMapping toggleVisualsKey;
+
+              private static int inspectTicks = 0;
+              private static final int MAX_INSPECT_TICKS = 32;
+
+              private static boolean visualsEnabled = true;
+              private static int currentKnifeIndex = 0;
+              private static final String[] KNIFE_NAMES = {"Керамбит (Karambit)", "Бабочка (Butterfly)", "Штык-нож M9"};
+
+              @Override
+              public void onInitializeClient() {
+                  inspectKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                          "key.customvisuals.inspect", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, "category.customvisuals"
+                  ));
+          else if (knife == 1) {
+poseStack.translate(0.0F, 0.18F * Math.sin(p * Math.PI), -0.05F);
+poseStack.mulPose(Axis.XP.rotationDegrees(p * 360.0F));
+poseStack.mulPose(Axis.YP.rotationDegrees((float) Math.sin(p * Math.PI) * 60.0F));
+} else {
+poseStack.mulPose(Axis.YP.rotationDegrees((float) Math.sin(p * Math.PI) * 75.0F));
+poseStack.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(p * Math.PI) * -35.0F));
+}
+}
+}
+}
+EOF
+- name: Build Mod JAR
+working-directory: mod_project
+run: |
+chmod +x gradlew
+./gradlew build
+- name: Upload Ready Mod
+uses: actions/upload-artifact@v4
+with:
+name: CS2-Visuals-Mod-1.21.11
+path: mod_project/build/libs/*-1.0.0.jar
